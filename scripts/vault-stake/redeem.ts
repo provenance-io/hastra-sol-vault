@@ -3,6 +3,7 @@ import {Program} from "@coral-xyz/anchor";
 import yargs from "yargs";
 import {VaultStake} from "../../target/types/vault_stake";
 import {PublicKey} from "@solana/web3.js";
+import {isValidLegacyTicketAccount} from "../legacy_ticket";
 
 const provider = anchor.AnchorProvider.env();
 anchor.setProvider(provider);
@@ -80,7 +81,12 @@ const main = async () => {
         program.programId
     );
     const legacyTicketInfo = await provider.connection.getAccountInfo(ticketPda);
-    const ticketAccount = legacyTicketInfo !== null ? ticketPda : program.programId;
+    const hasLegacyTicket = isValidLegacyTicketAccount(
+        legacyTicketInfo,
+        program.programId,
+        signer
+    );
+    const ticketAccount = hasLegacyTicket ? ticketPda : program.programId;
 
     // Program args
     const mint = new anchor.web3.PublicKey(args.mint);
@@ -95,7 +101,7 @@ const main = async () => {
     console.log(`User Vault Token Account: ${userVaultTokenAccount.toBase58()}`);
     console.log(`Stake Config PDA: ${stakeConfigPda.toBase58()}`);
     console.log(`Vault Authority PDA: ${vaultAuthorityPda.toBase58()}`);
-    console.log(`Legacy Ticket PDA: ${ticketPda.toBase58()} (${legacyTicketInfo !== null ? "found — will be closed and rent returned" : "not found — skipped"})`);
+    console.log(`Legacy Ticket PDA: ${ticketPda.toBase58()} (${hasLegacyTicket ? "found — will be closed and rent returned" : "not found — skipped"})`);
 
     const tx = await program.methods
         .redeem(new anchor.BN(String(Math.trunc(args.amount)), 10))

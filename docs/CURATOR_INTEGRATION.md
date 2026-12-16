@@ -342,7 +342,7 @@ await vaultStake.methods
 wYLDS returned = `shareAmount * price / price_scale`, rounded down. The price check runs before the balance check. `InsufficientBalance` means the user holds fewer shares than requested. `InsufficientVaultBalance` means the stake vault cannot cover the payout.
 
 > [!NOTE]
-> `ticket` closes a deprecated v1 `UnbondingTicket` (`[b"ticket", user]`) and returns its rent when one still exists. Pass the stake program id when it does not; Anchor treats that as `None`.
+> `ticket` closes a deprecated v1 `UnbondingTicket` (`[b"ticket", user]`) and returns its rent when one still exists. Pass the stake program id when it does not; Anchor treats that as `None`. Before passing the PDA, verify that the account is owned by the stake program, has length 64, matches the `UnbondingTicket` discriminator, and records `user` as its `owner`—treat system-owned or zero-data dusted PDAs as `None`.
 
 To continue from wYLDS back to USDC, use [§4.2](#42-two-step-redemption-wylds--usdc).
 
