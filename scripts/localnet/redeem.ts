@@ -25,6 +25,7 @@ import yargs from "yargs";
 import {VaultStake} from "../../target/types/vault_stake";
 import {VaultStakeAuto} from "../../target/types/vault_stake_auto";
 import {defaultLocalValidatorEnvPath, loadEnvFile} from "./local_validator_config";
+import {isValidLegacyTicketAccount} from "../legacy_ticket";
 
 type StakeProgram = Program<VaultStake> | Program<VaultStakeAuto>;
 
@@ -276,8 +277,12 @@ async function main() {
         thisProgramId
     );
     const legacyTicketInfo = await provider.connection.getAccountInfo(ticketPda);
-    const ticketAccount =
-        legacyTicketInfo !== null ? ticketPda : thisProgramId;
+    const hasLegacyTicket = isValidLegacyTicketAccount(
+        legacyTicketInfo,
+        thisProgramId,
+        signer
+    );
+    const ticketAccount = hasLegacyTicket ? ticketPda : thisProgramId;
 
     // Do not use BN(n, 10, "le") with a JS number: bn.js byte-reverses and corrupts the value.
     const amountBn = new BN(String(Math.trunc(args.amount)), 10);
@@ -312,7 +317,7 @@ async function main() {
     console.log(
         "Legacy ticket:          ",
         ticketPda.toBase58(),
-        legacyTicketInfo !== null ? "(will close)" : "(none)"
+        hasLegacyTicket ? "(will close)" : "(none)"
     );
     console.log();
 
