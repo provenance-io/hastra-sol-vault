@@ -19,7 +19,7 @@ import {
 import {assert, expect} from "chai";
 import BN from "bn.js";
 import {createBigInt} from "@metaplex-foundation/umi";
-import {allocationsToMerkleTree, makeLeaf} from "../scripts/cryptolib";
+import {allocationsToMerkleTree, makeLeaf, toOnChainProof} from "../scripts/cryptolib";
 import {MerkleTree} from "merkletreejs";
 import {deriveRewardsEpochAccounts} from "./helpers";
 
@@ -3454,6 +3454,97 @@ describe("vault-mint", () => {
             } catch (err) {
                 expect(err.toString()).to.match(/EpochCapExceeded|custom program error: 0x24/i);
             }
+        });
+
+        it("claims rewards as the empty-pad-paired leaf in a 3-allocation epoch", async () => {
+            const { lastRewardsEpoch } = deriveRewardsEpochAccounts(program.programId, 0);
+            const last = await program.account.lastRewardsEpoch.fetch(lastRewardsEpoch);
+            const padEpochIndex = last.index.toNumber() + 1;
+            const { epoch, epochClaimed, epochCapsConfig } =
+                deriveRewardsEpochAccounts(program.programId, padEpochIndex);
+
+            const claimants = [
+                { keypair: Keypair.generate(), amount: 1000 },
+                { keypair: Keypair.generate(), amount: 2000 },
+                { keypair: Keypair.generate(), amount: 3000 },
+            ];
+            const padAllocations = {
+                allocations: claimants.map((c) => ({
+                    account: c.keypair.publicKey.toBase58(),
+                    amount: c.amount,
+                })),
+            };
+            const padMerkle = allocationsToMerkleTree(
+                JSON.stringify(padAllocations),
+                padEpochIndex
+            );
+            const padRoot = padMerkle.tree.getRoot();
+            const padTotal = new BN(claimants.reduce((sum, c) => sum + c.amount, 0));
+
+            await program.methods
+                .createRewardsEpoch(new BN(padEpochIndex), Array.from(padRoot), padTotal)
+                .accountsStrict({
+                    config: configPda,
+                    epochCapsConfig,
+                    lastRewardsEpoch,
+                    admin: provider.wallet.publicKey,
+                    programData: programDataPda,
+                    epoch,
+                    epochClaimed,
+                    systemProgram: SystemProgram.programId,
+                })
+                .rpc();
+
+            // Leaves are sorted lexicographically before padding to 4, so leaves[2]
+            // is paired with EMPTY_PAD at leaves[3].
+            const padPairedLeaf = padMerkle.leaves[2];
+            const padPairedClaimant = claimants.find((c) =>
+                makeLeaf(c.keypair.publicKey, c.amount, padEpochIndex).equals(padPairedLeaf)
+            );
+            assert.ok(padPairedClaimant, "Expected one of the 3 claimants at sorted leaf index 2");
+
+            const airdropSig = await provider.connection.requestAirdrop(
+                padPairedClaimant!.keypair.publicKey,
+                LAMPORTS_PER_SOL
+            );
+            await provider.connection.confirmTransaction(airdropSig, "confirmed");
+            const claimantTokenAccount = await createAccount(
+                provider.connection,
+                provider.wallet.payer,
+                mintedToken,
+                padPairedClaimant!.keypair.publicKey
+            );
+
+            const [padClaimPda] = PublicKey.findProgramAddressSync(
+                [Buffer.from("claim"), epoch.toBuffer(), padPairedClaimant!.keypair.publicKey.toBuffer()],
+                program.programId
+            );
+
+            const treeProof = padMerkle.tree.getProof(padPairedLeaf);
+            assert.equal(treeProof[0].data.length, 0, "Expected empty-pad sibling at leaf level");
+            const proof = toOnChainProof(treeProof);
+            assert.deepEqual(proof[0].sibling, new Array(32).fill(0));
+
+            await program.methods
+                .claimRewards(new BN(padPairedClaimant!.amount), proof)
+                .accountsStrict({
+                    config: configPda,
+                    user: padPairedClaimant!.keypair.publicKey,
+                    epoch,
+                    epochCapsConfig,
+                    epochClaimed,
+                    claimRecord: padClaimPda,
+                    mintAuthority: mintAuthorityPda,
+                    mint: mintedToken,
+                    userMintTokenAccount: claimantTokenAccount,
+                    systemProgram: SystemProgram.programId,
+                    tokenProgram: TOKEN_PROGRAM_ID,
+                })
+                .signers([padPairedClaimant!.keypair])
+                .rpc();
+
+            const balanceAfter = (await getAccount(provider.connection, claimantTokenAccount)).amount;
+            assert.equal(balanceAfter, createBigInt(padPairedClaimant!.amount));
         });
     }); // end describe("rewards")
 

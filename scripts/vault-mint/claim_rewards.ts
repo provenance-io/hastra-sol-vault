@@ -6,7 +6,9 @@ import yargs from "yargs";
 import {getAssociatedTokenAddressSync} from "@solana/spl-token";
 import {
     allocationsToMerkleTree,
-    makeLeaf, MINT_IDL
+    makeLeaf,
+    MINT_IDL,
+    toOnChainProof,
 } from "../cryptolib";
 
 const provider = anchor.AnchorProvider.env();
@@ -50,10 +52,7 @@ const main = async () => {
     console.log("Proof:", treeProof);
     console.log("Proof (hex):", treeProof.map(p => p.data.toString("hex")));
 
-    const proof = treeProof.map(p => ({
-        sibling: Array.from(p.data),
-        isLeft: p.position === "left",
-    }));
+    const proof = toOnChainProof(treeProof);
 
     console.log("Proof:", proof);
     console.log("Root:", tree.getRoot().toString("hex"));
