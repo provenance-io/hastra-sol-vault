@@ -192,8 +192,6 @@ pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
 
 // Redeem stake tokens (PRIME) for vault tokens (wYLDS).
 // Burns the user's PRIME and transfers the proportional share of wYLDS from the vault.
-// Any legacy unbonding ticket (from the old two-step flow) is automatically closed
-// and rent returned to the user when the optional ticket account is provided.
 pub fn redeem(ctx: Context<Redeem>, amount: u64) -> Result<()> {
     msg!("Starting redeem process");
     require!(amount > 0, CustomErrorCode::InvalidAmount);
