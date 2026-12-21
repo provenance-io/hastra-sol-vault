@@ -18,8 +18,6 @@ pub mod account_structs;
 ///    - User calls redeem(amount) with the amount of PRIME to burn
 ///    - Program computes wYLDS owed using virtual shares formula
 ///    - PRIME is burned; wYLDS is transferred to user immediately
-///    - Any legacy unbonding ticket from v1 is automatically closed (rent returned)
-///      when the optional ticket account is provided
 ///
 /// 4. Administrative Functions:
 ///    - Pause/unpause protocol operations
@@ -144,7 +142,6 @@ pub mod vault_stake {
     /// Redeems stake tokens (PRIME) for vault tokens (wYLDS):
     /// - Burns the specified amount of PRIME from the user's account
     /// - Transfers the proportional wYLDS from the vault to the user immediately
-    /// - Optionally closes a legacy unbonding ticket (from v1) and returns rent to user
     pub fn redeem(ctx: Context<Redeem>, amount: u64) -> Result<()> {
         processor::redeem(ctx, amount)
     }
