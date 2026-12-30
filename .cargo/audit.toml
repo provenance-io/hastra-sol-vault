@@ -6,4 +6,10 @@ ignore = [
   # moves to the patched dalek versions. Revisit when the Chainlink crate supports solana-sdk 3.
   "RUSTSEC-2022-0093",
   "RUSTSEC-2024-0344",
+
+  # The AVX-512 scalar multiplication bug also flags curve25519-dalek 3.2.0, which has no patched
+  # 3.x release and is pinned by ed25519-dalek 1.0.1 as described above. The affected backend is
+  # x86-only, so it cannot be compiled into the SBF programs. The 4.x copy in the lockfile must
+  # stay at 4.1.4 or later, because this entry silences the advisory for every version.
+  "RUSTSEC-2026-0620",
 ]
