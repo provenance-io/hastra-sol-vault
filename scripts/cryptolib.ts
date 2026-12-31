@@ -6,7 +6,12 @@ import {MerkleTree} from "merkletreejs";
 
 export const MINT_IDL = require("../target/idl/vault_mint.json");
 export const STAKE_IDL = require("../target/idl/vault_stake.json");
-export const ZERO32 = Buffer.alloc(0);
+/**
+ * Empty (0-byte) Merkle padding leaf. Pairing a leaf with `EMPTY_PAD` hashes
+ * `sha256(leaf)` rather than `sha256(leaf || [0u8; 32])`, matching the on-chain
+ * `claim_rewards` verifier's all-zero 32-byte sibling sentinel.
+ */
+export const EMPTY_PAD = Buffer.alloc(0);
 export const sha256 = (x: Buffer) => createHash("sha256").update(x).digest();
 
 /**
@@ -36,10 +41,23 @@ export const padToPowerOfTwo = (leaves: Buffer<ArrayBufferLike>[])=> {
     const n = nextPowerOf2Math(leaves.length);
     const padded = leaves.slice();
     while (padded.length < n) {
-        padded.push(ZERO32);
+        padded.push(EMPTY_PAD);
     }
     return padded;
 }
+
+/**
+ * Converts a `merkletreejs` proof into on-chain `ProofNode` entries.
+ * Empty-pad siblings (`EMPTY_PAD`, 0 bytes) are encoded as 32 zero bytes,
+ * which `claim_rewards` treats as the empty-pad sentinel (`sha256(node)`).
+ */
+export const toOnChainProof = (
+    treeProof: { position: "left" | "right"; data: Buffer }[],
+): { sibling: number[]; isLeft: boolean }[] =>
+    treeProof.map((p) => ({
+        sibling: p.data.length === 0 ? new Array(32).fill(0) : Array.from(p.data),
+        isLeft: p.position === "left",
+    }));
 
 
 export const allocationsToMerkleTree = (
