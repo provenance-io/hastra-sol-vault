@@ -20,20 +20,6 @@ impl StakeConfig {
         8 + 32 + 32 + 8 + (4 + (32 * MAX_ADMINISTRATORS)) + (4 + (32 * MAX_ADMINISTRATORS)) + 1 + 1;
 }
 
-// DEPRECATED: No new tickets are created (unbond instruction removed).
-// Kept so Anchor can deserialize existing on-chain tickets for closure during redeem.
-#[account]
-pub struct UnbondingTicket {
-    pub owner: Pubkey,
-    pub requested_amount: u64,
-    pub start_balance: u64,
-    pub start_ts: i64,
-}
-
-impl UnbondingTicket {
-    pub const LEN: usize = 8 + 32 + 8 + 8 + 8;
-}
-
 // One record per reward publication, created by `publish_rewards` and never closed. PDA seeds are
 // `(id, amount)` for addressing; uniqueness of the publication id is enforced by
 // `LastRewardPublication`, not by these seeds.

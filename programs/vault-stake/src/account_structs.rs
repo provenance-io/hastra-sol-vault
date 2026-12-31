@@ -197,19 +197,8 @@ pub struct Redeem<'info> {
     )]
     pub vault_authority: UncheckedAccount<'info>,
 
-    #[account(mut)]
+    #[account()]
     pub signer: Signer<'info>,
-
-    /// Optional legacy unbonding ticket from the old two-step flow.
-    /// If present (pass the ticket PDA address), it will be closed and rent returned to signer.
-    /// If no ticket exists, pass the program's own ID — Anchor 0.31 treats it as None and skips all constraints.
-    #[account(
-        mut,
-        close = signer,
-        seeds = [b"ticket", signer.key().as_ref()],
-        bump,
-    )]
-    pub ticket: Option<Account<'info, UnbondingTicket>>,
 
     #[account(
         mut,

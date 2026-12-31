@@ -328,7 +328,6 @@ await vaultStake.methods
     stakeVaultTokenAccountConfig: stakeVaultTokenAccountConfigPda,
     vaultAuthority: vaultAuthorityPda,
     signer: userPublicKey,
-    ticket: VAULT_STAKE, // program id when the user has no legacy v1 ticket
     userVaultTokenAccount: userWyldsAta,
     userMintTokenAccount: userShareAta,
     mint: shareMint,
@@ -340,9 +339,6 @@ await vaultStake.methods
 ```
 
 wYLDS returned = `shareAmount * price / price_scale`, rounded down. The price check runs before the balance check. `InsufficientBalance` means the user holds fewer shares than requested. `InsufficientVaultBalance` means the stake vault cannot cover the payout.
-
-> [!NOTE]
-> `ticket` closes a deprecated v1 `UnbondingTicket` (`[b"ticket", user]`) and returns its rent when one still exists. Pass the stake program id when it does not; Anchor treats that as `None`.
 
 To continue from wYLDS back to USDC, use [§4.2](#42-two-step-redemption-wylds--usdc).
 

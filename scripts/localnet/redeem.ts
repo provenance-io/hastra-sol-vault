@@ -271,14 +271,6 @@ async function main() {
         );
     }
 
-    const [ticketPda] = anchor.web3.PublicKey.findProgramAddressSync(
-        [Buffer.from("ticket"), signer.toBuffer()],
-        thisProgramId
-    );
-    const legacyTicketInfo = await provider.connection.getAccountInfo(ticketPda);
-    const ticketAccount =
-        legacyTicketInfo !== null ? ticketPda : thisProgramId;
-
     // Do not use BN(n, 10, "le") with a JS number: bn.js byte-reverses and corrupts the value.
     const amountBn = new BN(String(Math.trunc(args.amount)), 10);
 
@@ -309,11 +301,6 @@ async function main() {
     console.log("Staking mint balance:   ", primeBalanceRaw.toString(), "raw");
     console.log("User wYLDS ATA:         ", userVaultTokenAccount.toBase58());
     console.log("Redeem amount (raw):    ", amountBn.toString());
-    console.log(
-        "Legacy ticket:          ",
-        ticketPda.toBase58(),
-        legacyTicketInfo !== null ? "(will close)" : "(none)"
-    );
     console.log();
 
     const tx = await program.methods
@@ -325,7 +312,6 @@ async function main() {
             vaultTokenAccount: vaultTokenAccount,
             vaultAuthority: vaultAuthorityPda,
             signer: signer,
-            ticket: ticketAccount,
             userVaultTokenAccount: userVaultTokenAccount,
             userMintTokenAccount: userMintTokenAccount,
             mint: mint,

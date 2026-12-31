@@ -69,19 +69,6 @@ const main = async () => {
         program.programId
     );
 
-
-    // The unbonding flow was removed. The ticket account is now optional:
-    //   - If a legacy UnbondingTicket PDA exists on-chain, pass its address so the
-    //     program closes it and returns rent to the signer.
-    //   - If no ticket exists, pass program.programId as the Anchor 0.31 None sentinel
-    //     (Anchor treats pubkey == programId as Option::None and skips all constraints).
-    const [ticketPda] = anchor.web3.PublicKey.findProgramAddressSync(
-        [Buffer.from("ticket"), signer.toBuffer()],
-        program.programId
-    );
-    const legacyTicketInfo = await provider.connection.getAccountInfo(ticketPda);
-    const ticketAccount = legacyTicketInfo !== null ? ticketPda : program.programId;
-
     // Program args
     const mint = new anchor.web3.PublicKey(args.mint);
     const vaultMint = new anchor.web3.PublicKey(args.vault_mint);
@@ -95,7 +82,6 @@ const main = async () => {
     console.log(`User Vault Token Account: ${userVaultTokenAccount.toBase58()}`);
     console.log(`Stake Config PDA: ${stakeConfigPda.toBase58()}`);
     console.log(`Vault Authority PDA: ${vaultAuthorityPda.toBase58()}`);
-    console.log(`Legacy Ticket PDA: ${ticketPda.toBase58()} (${legacyTicketInfo !== null ? "found — will be closed and rent returned" : "not found — skipped"})`);
 
     const tx = await program.methods
         .redeem(new anchor.BN(String(Math.trunc(args.amount)), 10))
@@ -106,7 +92,6 @@ const main = async () => {
             vaultTokenAccount: vaultTokenAccount,
             vaultAuthority: vaultAuthorityPda,
             signer: signer,
-            ticket: ticketAccount,
             userVaultTokenAccount: userVaultTokenAccount,
             userMintTokenAccount: userMintTokenAccount,
             mint: mint,
